@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --nexo-orange: #FF6900;
+    --nexo-primary-rgb: 255, 105, 0;
+    --nexo-btn: #FF6900;
+    --nexo-btn-rgb: 255, 105, 0;
+    --nexo-secondary: #181818;
+    --nexo-black: #080808;
+    --nexo-graphite: #181818;
+    --nexo-white: #FFFFFF;
+    --nexo-font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --nexo-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --nexo-heading-scale: 1;
+    --nexo-card-radius: 24px;
+    --nexo-anim-speed: 1;
+    --nexo-glow-intensity: 1;
+    --nexo-bg-opacity: 1;
+    font-family: var(--nexo-font-body);
+  }
+
+  body {
+    font-family: var(--nexo-font-body);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--nexo-font-heading);
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.nexo-cms-btn {
+  background-color: var(--nexo-btn, #FF6900);
+  box-shadow: 0 12px 30px -10px rgba(var(--nexo-btn-rgb, 255, 105, 0), calc(0.75 * var(--nexo-glow-intensity, 1)));
+}
+
+.nexo-cms-btn:hover {
+  filter: brightness(0.92);
+}
+
+.nexo-cms-accent {
+  color: var(--nexo-orange, #FF6900);
+}
+
+.nexo-cms-card {
+  border-radius: var(--nexo-card-radius, 24px);
+}
+
+/* Subtle architectural grid background (light & dark adaptive) */
+.bg-nexo-grid {
+  background-image:
+    linear-gradient(to right, rgba(8, 8, 8, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 8, 8, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.dark .bg-nexo-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Lightweight GPU-composited continuous wallpaper animations */
+@keyframes nexo-wave-drift-a {
+  0% {
+    transform: translate3d(-2%, 0%, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(2.5%, -1.8%, 0) scale(1.05);
+  }
+}
+
+@keyframes nexo-wave-drift-b {
+  0% {
+    transform: translate3d(2.2%, 1%, 0) scale(1.03);
+  }
+  100% {
+    transform: translate3d(-2.5%, -1.4%, 0) scale(1);
+  }
+}
+
+@keyframes nexo-shape-float-a {
+  0% {
+    transform: translate3d(-24px, 16px, 0) rotate(-3deg) scale(1);
+  }
+  100% {
+    transform: translate3d(28px, -22px, 0) rotate(5deg) scale(1.06);
+  }
+}
+
+@keyframes nexo-shape-float-b {
+  0% {
+    transform: translate3d(22px, -18px, 0) rotate(4deg) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-26px, 20px, 0) rotate(-4deg) scale(0.98);
+  }
+}
+
+@keyframes nexo-curve-glide {
+  0% {
+    transform: translate3d(-3%, 1.2%, 0);
+  }
+  100% {
+    transform: translate3d(3%, -1.2%, 0);
+  }
+}
+
+@keyframes nexo-dash-flow {
+  0% {
+    stroke-dashoffset: 360;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nexo-glow-breathe {
+  0% {
+    opacity: 0.55;
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+  100% {
+    opacity: 0.92;
+    transform: translate3d(0, -10px, 0) scale(1.04);
+  }
+}
+
+.nexo-anim-wave-a {
+  animation: nexo-wave-drift-a calc(18s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nexo-anim-wave-b {
+  animation: nexo-wave-drift-b calc(24s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nexo-anim-float-a {
+  animation: nexo-shape-float-a calc(20s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nexo-anim-float-b {
+  animation: nexo-shape-float-b calc(26s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nexo-anim-curve {
+  animation: nexo-curve-glide calc(20s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nexo-anim-dash {
+  animation: nexo-dash-flow calc(12s * var(--nexo-anim-speed, 1)) linear infinite;
+}
+
+.nexo-anim-breathe {
+  animation: nexo-glow-breathe calc(9s * var(--nexo-anim-speed, 1)) ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Pause distant layers, inactive tabs, or CMS-disabled backgrounds automatically */
+[data-nexo-bg-layer="true"][data-active="false"] .nexo-anim,
+[data-nexo-bg-root="true"][data-tab-hidden="true"] .nexo-anim,
+[data-nexo-bg-root="true"][data-bg-anim="false"] .nexo-anim {
+  animation-play-state: paused !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F4F5;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #080808;
+}
+::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #27272A;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF6900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexo-anim {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

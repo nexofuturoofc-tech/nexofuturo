@@ -1,0 +1,660 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nexofuturoofc@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringList(arr, maxItems, maxLen) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() < 1 || (arr[0] is string && arr[0].size() <= maxLen)) &&
+        (arr.size() < 2 || (arr[1] is string && arr[1].size() <= maxLen)) &&
+        (arr.size() < 3 || (arr[2] is string && arr[2].size() <= maxLen));
+    }
+
+    function isValidOptionalHttpUrl(url, maxLen) {
+      return url is string &&
+        url.size() <= maxLen &&
+        (url == '' || url.matches('^https?://.+'));
+    }
+
+    function isValidMediaSource(src, maxLen) {
+      return src is string &&
+        src.size() <= maxLen &&
+        (src == '' || src.matches('^https?://.+') || src.matches('^media://[a-zA-Z0-9_\\-]+$'));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCompanySettings(data) {
+      return data.keys().hasAll([
+        'companyName', 'slogan', 'subSlogan', 'aboutTitle', 'aboutDescription',
+        'whatsappNumber', 'instagramHandle', 'contactEmail', 'businessHours',
+        'privacyPolicyText', 'clientCountLabel', 'ratingLabel', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'companyName', 'slogan', 'subSlogan', 'aboutTitle', 'aboutDescription',
+        'whatsappNumber', 'commercialPhone', 'instagramHandle', 'contactEmail', 'businessHours',
+        'privacyPolicyText', 'clientCountLabel', 'ratingLabel', 'updatedAt'
+      ]) &&
+      data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+      data.slogan is string && data.slogan.size() >= 1 && data.slogan.size() <= 200 &&
+      data.subSlogan is string && data.subSlogan.size() >= 1 && data.subSlogan.size() <= 200 &&
+      data.aboutTitle is string && data.aboutTitle.size() >= 1 && data.aboutTitle.size() <= 200 &&
+      data.aboutDescription is string && data.aboutDescription.size() >= 1 && data.aboutDescription.size() <= 2500 &&
+      data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+      (!('commercialPhone' in data) || (data.commercialPhone is string && data.commercialPhone.size() <= 30)) &&
+      data.instagramHandle is string && data.instagramHandle.size() <= 100 &&
+      data.contactEmail is string && data.contactEmail.size() <= 150 &&
+      data.businessHours is string && data.businessHours.size() <= 120 &&
+      data.privacyPolicyText is string && data.privacyPolicyText.size() <= 8000 &&
+      data.clientCountLabel is string && data.clientCountLabel.size() <= 80 &&
+      data.ratingLabel is string && data.ratingLabel.size() <= 80 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidServiceItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'description', 'highlights', 'imageKey', 'order', 'active', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'description', 'highlights', 'imageKey', 'order', 'active', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 800 &&
+      isValidStringList(data.highlights, 8, 200) &&
+      data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 250 &&
+      data.order is number &&
+      data.active is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'description', 'isDemo', 'demoType', 'liveUrl', 'imageKey', 'technologies', 'featured', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'description', 'isDemo', 'demoType', 'liveUrl', 'imageKey', 'technologies', 'featured', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 1200 &&
+      data.isDemo is bool &&
+      data.demoType is string && data.demoType.size() >= 1 && data.demoType.size() <= 60 &&
+      data.liveUrl is string && data.liveUrl.size() <= 300 &&
+      data.imageKey is string && data.imageKey.size() <= 300 &&
+      isValidStringList(data.technologies, 10, 60) &&
+      data.featured is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRealProject(data) {
+      return data.keys().hasAll([
+        'title', 'clientName', 'authorizeClientName', 'category', 'summary', 'fullDescription',
+        'liveUrl', 'coverImage', 'coverAlt', 'galleryUrls', 'galleryAlts', 'features',
+        'technologies', 'completionDate', 'order', 'featured', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'clientName', 'authorizeClientName', 'category', 'summary', 'fullDescription',
+        'liveUrl', 'coverImage', 'coverAlt', 'galleryUrls', 'galleryAlts', 'features',
+        'technologies', 'completionDate', 'order', 'featured', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.clientName is string && data.clientName.size() <= 120 &&
+      data.authorizeClientName is bool &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+      data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 360 &&
+      data.fullDescription is string && data.fullDescription.size() >= 10 && data.fullDescription.size() <= 4000 &&
+      isValidOptionalHttpUrl(data.liveUrl, 400) &&
+      isValidMediaSource(data.coverImage, 500) &&
+      data.coverAlt is string && data.coverAlt.size() <= 180 &&
+      isValidStringList(data.galleryUrls, 12, 500) &&
+      isValidStringList(data.galleryAlts, 12, 180) &&
+      isValidStringList(data.features, 20, 120) &&
+      isValidStringList(data.technologies, 15, 60) &&
+      data.completionDate is string && data.completionDate.size() <= 40 &&
+      data.order is number &&
+      data.featured is bool &&
+      data.status in ['rascunho', 'publicado'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+        'dataUrl', 'altText', 'contentType', 'sizeBytes', 'published', 'projectId', 'uploadedBy', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'dataUrl', 'altText', 'contentType', 'sizeBytes', 'published', 'projectId', 'uploadedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 450000 &&
+      data.dataUrl.matches('^data:image/(webp|jpeg|png);base64,.+') &&
+      data.altText is string && data.altText.size() <= 180 &&
+      data.contentType in ['image/webp', 'image/jpeg', 'image/png'] &&
+      data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 450000 &&
+      data.published is bool &&
+      data.projectId is string && data.projectId.size() <= 128 &&
+      data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteUpdate(data) {
+      return data.keys().hasAll([
+        'protocol', 'clientName', 'companyOrProject', 'whatsapp', 'email', 'existingSiteUrl',
+        'updateType', 'description', 'desiredDeadline', 'referenceImages', 'status', 'archived',
+        'budgetEstimate', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'protocol', 'clientName', 'companyOrProject', 'whatsapp', 'email', 'existingSiteUrl',
+        'updateType', 'description', 'desiredDeadline', 'referenceImages', 'status', 'archived',
+        'budgetEstimate', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.protocol is string && data.protocol.size() >= 6 && data.protocol.size() <= 40 &&
+      data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+      data.companyOrProject is string && data.companyOrProject.size() <= 120 &&
+      data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 40 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.existingSiteUrl is string && data.existingSiteUrl.size() >= 4 && data.existingSiteUrl.size() <= 400 &&
+      data.existingSiteUrl.matches('^https?://.+') &&
+      data.updateType is string && data.updateType.size() >= 2 && data.updateType.size() <= 120 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 4000 &&
+      data.desiredDeadline is string && data.desiredDeadline.size() >= 1 && data.desiredDeadline.size() <= 100 &&
+      isValidStringList(data.referenceImages, 3, 220000) &&
+      data.status in [
+        'recebida', 'em_analise', 'aguardando_aprovacao', 'aprovado',
+        'em_desenvolvimento', 'em_testes', 'concluido', 'cancelado'
+      ] &&
+      data.archived is bool &&
+      data.budgetEstimate is string && data.budgetEstimate.size() <= 200 &&
+      data.adminNotes is string && data.adminNotes.size() <= 3000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+        'protocol', 'name', 'email', 'whatsapp', 'subject', 'message',
+        'status', 'archived', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'protocol', 'name', 'email', 'whatsapp', 'subject', 'message',
+        'status', 'archived', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.protocol is string && data.protocol.size() >= 6 && data.protocol.size() <= 40 &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 40 &&
+      data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 100 &&
+      data.message is string && data.message.size() >= 10 && data.message.size() <= 3000 &&
+      data.status in ['nao_lida', 'lida', 'respondida'] &&
+      data.archived is bool &&
+      data.adminNotes is string && data.adminNotes.size() <= 2000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteRequest(data) {
+      return data.keys().hasAll([
+        'name', 'company', 'email', 'whatsapp', 'siteType', 'projectGoal', 'description',
+        'features', 'deadline', 'budgetRange', 'referenceImages', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'company', 'email', 'whatsapp', 'siteType', 'projectGoal', 'description',
+        'features', 'deadline', 'budgetRange', 'referenceImages', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.company is string && data.company.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 40 &&
+      data.siteType is string && data.siteType.size() >= 2 && data.siteType.size() <= 120 &&
+      data.projectGoal is string && data.projectGoal.size() >= 2 && data.projectGoal.size() <= 200 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 3000 &&
+      isValidStringList(data.features, 20, 120) &&
+      data.deadline is string && data.deadline.size() >= 1 && data.deadline.size() <= 100 &&
+      data.budgetRange is string && data.budgetRange.size() <= 100 &&
+      isValidStringList(data.referenceImages, 3, 220000) &&
+      data.status in ['novo', 'em_analise', 'orcamento_enviado', 'aprovado', 'concluido', 'arquivado'] &&
+      data.adminNotes is string && data.adminNotes.size() <= 2000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidClientRecord(data) {
+      return data.keys().hasAll([
+        'name', 'company', 'email', 'whatsapp', 'projectTitle', 'status', 'notes', 'sourceQuoteId', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'company', 'email', 'whatsapp', 'projectTitle', 'status', 'notes', 'sourceQuoteId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.company is string && data.company.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 40 &&
+      data.projectTitle is string && data.projectTitle.size() <= 140 &&
+      data.status in ['lead', 'ativo', 'concluido', 'arquivado'] &&
+      data.notes is string && data.notes.size() <= 2000 &&
+      data.sourceQuoteId is string && data.sourceQuoteId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.role == 'admin' &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCmsImageSource(src, maxLen) {
+      return src is string &&
+        src.size() <= maxLen &&
+        (
+          src == '' ||
+          src.matches('^https?://.+') ||
+          src.matches('^media://[a-zA-Z0-9_\\-]+$') ||
+          src.matches('^/(src/)?assets/[a-zA-Z0-9_./\\-]+$')
+        );
+    }
+
+    function isValidCmsTexts(t) {
+      return t is map &&
+        t.keys().hasAll([
+          'navbarCtaText', 'heroHeadline', 'heroHighlightWords', 'heroSideTitle',
+          'heroSideHighlight', 'heroSideSubtitle', 'heroPrimaryCta', 'heroSecondaryCta',
+          'aboutEyebrow', 'aboutTitle', 'aboutDescription', 'aboutBannerEyebrow',
+          'aboutCtaText', 'servicesEyebrow', 'servicesTitle', 'servicesSubtitle',
+          'possibilitiesEyebrow', 'possibilitiesTitle', 'possibilitiesSubtitle',
+          'realProjectsEyebrow', 'realProjectsTitle', 'realProjectsSubtitle',
+          'demosEyebrow', 'demosTitle', 'demosSubtitle',
+          'quoteEyebrow', 'quoteTitle', 'quoteSubtitle', 'quoteCtaButton',
+          'projectsPageEyebrow', 'projectsPageTitle', 'projectsPageSubtitle',
+          'contactPageEyebrow', 'contactPageTitle', 'contactPageSubtitle', 'footerRightsText'
+        ]) &&
+        t.keys().hasOnly([
+          'navbarCtaText', 'heroHeadline', 'heroHighlightWords', 'heroSideTitle',
+          'heroSideHighlight', 'heroSideSubtitle', 'heroPrimaryCta', 'heroSecondaryCta',
+          'aboutEyebrow', 'aboutTitle', 'aboutDescription', 'aboutBannerEyebrow',
+          'aboutCtaText', 'servicesEyebrow', 'servicesTitle', 'servicesSubtitle',
+          'possibilitiesEyebrow', 'possibilitiesTitle', 'possibilitiesSubtitle',
+          'realProjectsEyebrow', 'realProjectsTitle', 'realProjectsSubtitle',
+          'demosEyebrow', 'demosTitle', 'demosSubtitle',
+          'quoteEyebrow', 'quoteTitle', 'quoteSubtitle', 'quoteCtaButton',
+          'projectsPageEyebrow', 'projectsPageTitle', 'projectsPageSubtitle',
+          'contactPageEyebrow', 'contactPageTitle', 'contactPageSubtitle', 'footerRightsText'
+        ]) &&
+        t.navbarCtaText is string && t.navbarCtaText.size() <= 80 &&
+        t.heroHeadline is string && t.heroHeadline.size() >= 1 && t.heroHeadline.size() <= 240 &&
+        t.heroHighlightWords is string && t.heroHighlightWords.size() <= 120 &&
+        t.heroSideTitle is string && t.heroSideTitle.size() <= 260 &&
+        t.heroSideHighlight is string && t.heroSideHighlight.size() <= 120 &&
+        t.heroSideSubtitle is string && t.heroSideSubtitle.size() <= 500 &&
+        t.heroPrimaryCta is string && t.heroPrimaryCta.size() <= 80 &&
+        t.heroSecondaryCta is string && t.heroSecondaryCta.size() <= 80 &&
+        t.aboutEyebrow is string && t.aboutEyebrow.size() <= 100 &&
+        t.aboutTitle is string && t.aboutTitle.size() <= 240 &&
+        t.aboutDescription is string && t.aboutDescription.size() <= 3000 &&
+        t.aboutBannerEyebrow is string && t.aboutBannerEyebrow.size() <= 160 &&
+        t.aboutCtaText is string && t.aboutCtaText.size() <= 100 &&
+        t.servicesEyebrow is string && t.servicesEyebrow.size() <= 100 &&
+        t.servicesTitle is string && t.servicesTitle.size() <= 240 &&
+        t.servicesSubtitle is string && t.servicesSubtitle.size() <= 600 &&
+        t.possibilitiesEyebrow is string && t.possibilitiesEyebrow.size() <= 100 &&
+        t.possibilitiesTitle is string && t.possibilitiesTitle.size() <= 240 &&
+        t.possibilitiesSubtitle is string && t.possibilitiesSubtitle.size() <= 600 &&
+        t.realProjectsEyebrow is string && t.realProjectsEyebrow.size() <= 100 &&
+        t.realProjectsTitle is string && t.realProjectsTitle.size() <= 240 &&
+        t.realProjectsSubtitle is string && t.realProjectsSubtitle.size() <= 600 &&
+        t.demosEyebrow is string && t.demosEyebrow.size() <= 100 &&
+        t.demosTitle is string && t.demosTitle.size() <= 240 &&
+        t.demosSubtitle is string && t.demosSubtitle.size() <= 600 &&
+        t.quoteEyebrow is string && t.quoteEyebrow.size() <= 100 &&
+        t.quoteTitle is string && t.quoteTitle.size() <= 240 &&
+        t.quoteSubtitle is string && t.quoteSubtitle.size() <= 600 &&
+        t.quoteCtaButton is string && t.quoteCtaButton.size() <= 80 &&
+        t.projectsPageEyebrow is string && t.projectsPageEyebrow.size() <= 100 &&
+        t.projectsPageTitle is string && t.projectsPageTitle.size() <= 240 &&
+        t.projectsPageSubtitle is string && t.projectsPageSubtitle.size() <= 600 &&
+        t.contactPageEyebrow is string && t.contactPageEyebrow.size() <= 100 &&
+        t.contactPageTitle is string && t.contactPageTitle.size() <= 240 &&
+        t.contactPageSubtitle is string && t.contactPageSubtitle.size() <= 600 &&
+        t.footerRightsText is string && t.footerRightsText.size() <= 240;
+    }
+
+    function isValidCmsImages(img) {
+      return img is map &&
+        img.keys().hasAll([
+          'logoUrl', 'logoAlt', 'heroBackdropImage', 'heroDesktopImage',
+          'heroLaptopImage', 'heroMobileImage', 'aboutImage', 'backgroundCustomImage'
+        ]) &&
+        img.keys().hasOnly([
+          'logoUrl', 'logoAlt', 'heroBackdropImage', 'heroDesktopImage',
+          'heroLaptopImage', 'heroMobileImage', 'aboutImage', 'backgroundCustomImage'
+        ]) &&
+        isValidCmsImageSource(img.logoUrl, 500) &&
+        img.logoAlt is string && img.logoAlt.size() <= 160 &&
+        isValidCmsImageSource(img.heroBackdropImage, 500) &&
+        isValidCmsImageSource(img.heroDesktopImage, 500) &&
+        isValidCmsImageSource(img.heroLaptopImage, 500) &&
+        isValidCmsImageSource(img.heroMobileImage, 500) &&
+        isValidCmsImageSource(img.aboutImage, 500) &&
+        isValidCmsImageSource(img.backgroundCustomImage, 500);
+    }
+
+    function isValidCmsAppearance(a) {
+      return a is map &&
+        a.keys().hasAll([
+          'primaryColor', 'secondaryColor', 'buttonColor', 'textColorDark', 'textColorLight',
+          'headingFont', 'bodyFont', 'headingScale', 'cardRadius', 'glowIntensity',
+          'backgroundOpacity', 'backgroundStyle', 'animationSpeed', 'animationIntensity',
+          'enableBgAnimations', 'enableTextAnimations', 'enableHoverTilt', 'enableCursorGlow'
+        ]) &&
+        a.keys().hasOnly([
+          'primaryColor', 'secondaryColor', 'buttonColor', 'textColorDark', 'textColorLight',
+          'headingFont', 'bodyFont', 'headingScale', 'cardRadius', 'glowIntensity',
+          'backgroundOpacity', 'backgroundStyle', 'animationSpeed', 'animationIntensity',
+          'enableBgAnimations', 'enableTextAnimations', 'enableHoverTilt', 'enableCursorGlow'
+        ]) &&
+        isValidHexColor(a.primaryColor) &&
+        isValidHexColor(a.secondaryColor) &&
+        isValidHexColor(a.buttonColor) &&
+        isValidHexColor(a.textColorDark) &&
+        isValidHexColor(a.textColorLight) &&
+        a.headingFont in ['Outfit', 'Plus Jakarta Sans', 'Space Grotesk', 'Sora', 'Inter', 'Poppins'] &&
+        a.bodyFont in ['Outfit', 'Plus Jakarta Sans', 'Space Grotesk', 'Sora', 'Inter', 'Poppins'] &&
+        a.headingScale is number && a.headingScale >= 0.85 && a.headingScale <= 1.25 &&
+        a.cardRadius in ['sharp', 'rounded', 'pill'] &&
+        a.glowIntensity is number && a.glowIntensity >= 0 && a.glowIntensity <= 2 &&
+        a.backgroundOpacity is number && a.backgroundOpacity >= 0.15 && a.backgroundOpacity <= 1.5 &&
+        a.backgroundStyle in ['cinematic', 'minimal_dark', 'editorial_clean'] &&
+        a.animationSpeed in ['slow', 'normal', 'fast'] &&
+        a.animationIntensity in ['subtle', 'balanced', 'expressive'] &&
+        a.enableBgAnimations is bool &&
+        a.enableTextAnimations is bool &&
+        a.enableHoverTilt is bool &&
+        a.enableCursorGlow is bool;
+    }
+
+    function isValidCmsNix(n) {
+      return n is map &&
+        n.keys().hasAll([
+          'welcomeMessage', 'welcomeBubbleText', 'companyInfo', 'servicesSummary',
+          'authorizedCommercialInfo', 'tone', 'starterPrompts'
+        ]) &&
+        n.keys().hasOnly([
+          'welcomeMessage', 'welcomeBubbleText', 'companyInfo', 'servicesSummary',
+          'authorizedCommercialInfo', 'tone', 'starterPrompts'
+        ]) &&
+        n.welcomeMessage is string && n.welcomeMessage.size() >= 1 && n.welcomeMessage.size() <= 600 &&
+        n.welcomeBubbleText is string && n.welcomeBubbleText.size() <= 300 &&
+        n.companyInfo is string && n.companyInfo.size() <= 1500 &&
+        n.servicesSummary is string && n.servicesSummary.size() <= 1500 &&
+        n.authorizedCommercialInfo is string && n.authorizedCommercialInfo.size() <= 1500 &&
+        n.tone in ['profissional_acolhedor', 'consultivo_tecnico', 'objetivo_direto', 'criativo_inspirador'] &&
+        isValidStringList(n.starterPrompts, 5, 160);
+    }
+
+    function isValidCmsSections(s) {
+      return s is list && s.size() >= 1 && s.size() <= 20 && s[0] is map;
+    }
+
+    function isValidCmsCorePayload(data) {
+      return data is map &&
+        data.version is number && data.version >= 1 && data.version <= 100000 &&
+        data.updatedBy is string && data.updatedBy.size() <= 150 &&
+        isValidCmsTexts(data.texts) &&
+        isValidCmsImages(data.images) &&
+        isValidCmsAppearance(data.appearance) &&
+        isValidCmsSections(data.sections) &&
+        isValidCmsNix(data.nix);
+    }
+
+    function isValidSiteCmsDoc(data) {
+      return data.keys().hasAll([
+        'version', 'updatedBy', 'texts', 'images', 'appearance', 'sections', 'nix', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'version', 'updatedBy', 'texts', 'images', 'appearance', 'sections', 'nix', 'updatedAt'
+      ]) &&
+      isValidCmsCorePayload(data) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteCmsVersion(data) {
+      return data.keys().hasAll([
+        'versionNumber', 'description', 'adminEmail', 'config', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'versionNumber', 'description', 'adminEmail', 'config', 'createdAt'
+      ]) &&
+      data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 100000 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 300 &&
+      data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 150 &&
+      data.config is map &&
+      data.config.keys().hasAll(['version', 'updatedBy', 'texts', 'images', 'appearance', 'sections', 'nix']) &&
+      data.config.keys().hasOnly(['version', 'updatedBy', 'texts', 'images', 'appearance', 'sections', 'nix']) &&
+      isValidCmsCorePayload(data.config) &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Health check document for SDK connectivity verification
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public institutional settings (Admin write only)
+    match /company_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(settingId) && isValidCompanySettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidCompanySettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'slogan', 'subSlogan', 'aboutTitle', 'aboutDescription',
+          'whatsappNumber', 'commercialPhone', 'instagramHandle', 'contactEmail', 'businessHours',
+          'privacyPolicyText', 'clientCountLabel', 'ratingLabel', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Public service catalog (Admin write only)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(serviceId) && isValidServiceItem(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(serviceId) && isValidServiceItem(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description', 'highlights', 'imageKey', 'order', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // Public portfolio demos (Admin write only)
+    match /portfolio_projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(projectId) && isValidPortfolioProject(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(projectId) && isValidPortfolioProject(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description', 'isDemo', 'demoType', 'liveUrl', 'imageKey', 'technologies', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // Real Portfolio Projects (Drafts strictly Admin-only; Published visible publicly)
+    match /real_projects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || existing().status == 'publicado');
+      allow list: if isAdmin() || existing().status == 'publicado';
+      allow create: if isAdmin() && isValidId(projectId) && isValidRealProject(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(projectId) && isValidRealProject(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'clientName', 'authorizeClientName', 'category', 'summary', 'fullDescription',
+          'liveUrl', 'coverImage', 'coverAlt', 'galleryUrls', 'galleryAlts', 'features',
+          'technologies', 'completionDate', 'order', 'featured', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // Uploaded Media Assets (Unpublished assets strictly Admin-only)
+    match /media_assets/{assetId} {
+      allow get: if isValidId(assetId) && (isAdmin() || existing().published == true);
+      allow list: if isAdmin() || existing().published == true;
+      allow create: if isAdmin() && isValidId(assetId) && isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(assetId) && isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['published', 'projectId', 'altText', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    // Site Update Requests: Visitor Create-Only (no visitor reads), Admin Full Access
+    match /site_updates/{updateId} {
+      allow get: if isAdmin() && isValidId(updateId);
+      allow list: if isAdmin();
+      allow create: if isValidId(updateId) && isValidSiteUpdate(incoming()) &&
+        incoming().status == 'recebida' &&
+        incoming().archived == false &&
+        incoming().budgetEstimate == '' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(updateId) && isValidSiteUpdate(incoming()) &&
+        incoming().protocol == existing().protocol &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'archived', 'budgetEstimate', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    // Contact Messages: Visitor Create-Only (no visitor reads), Admin Full Access
+    match /contact_messages/{messageId} {
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().status == 'nao_lida' &&
+        incoming().archived == false &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().protocol == existing().protocol &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'archived', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // Quote Requests: Visitor Create-Only (no visitor reads), Admin Full Access
+    match /quote_requests/{quoteId} {
+      allow get: if isAdmin() && isValidId(quoteId);
+      allow list: if isAdmin();
+      allow create: if isValidId(quoteId) && isValidQuoteRequest(incoming()) &&
+        incoming().status == 'novo' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(quoteId) && isValidQuoteRequest(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(quoteId);
+    }
+
+    // Private Clients CRM: Strictly Admin Only
+    match /clients/{clientId} {
+      allow get: if isAdmin() && isValidId(clientId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(clientId) && isValidClientRecord(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(clientId) && isValidClientRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'company', 'email', 'whatsapp', 'projectTitle', 'status', 'notes', 'sourceQuoteId', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // Admin Access Registry: Strictly Admin Only
+    match /admins/{userId} {
+      allow get: if isAdmin() && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Visual CMS Config: 'published' readable publicly, 'draft' strictly Admin-only
+    match /site_cms/{docId} {
+      allow get: if isValidId(docId) && (docId == 'published' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(docId) && docId in ['published', 'draft'] &&
+        isValidSiteCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && docId in ['published', 'draft'] &&
+        isValidSiteCmsDoc(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'version', 'updatedBy', 'texts', 'images', 'appearance', 'sections', 'nix', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'draft';
+    }
+
+    // Immutable CMS Publish History: Strictly Admin Only
+    match /site_cms_versions/{versionId} {
+      allow get: if isAdmin() && isValidId(versionId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(versionId) && isValidSiteCmsVersion(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(versionId);
+    }
+  }
+}

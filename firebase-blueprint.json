@@ -1,0 +1,426 @@
+{
+  "entities": {
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Public institutional settings, brand slogans, and admin-configured contact details for Nexo Futuro.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slogan": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subSlogan": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "aboutTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "aboutDescription": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "whatsappNumber": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "commercialPhone": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "instagramHandle": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "contactEmail": { "type": "string", "minLength": 0, "maxLength": 150 },
+        "businessHours": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "privacyPolicyText": { "type": "string", "minLength": 0, "maxLength": 8000 },
+        "clientCountLabel": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "ratingLabel": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyName",
+        "slogan",
+        "subSlogan",
+        "aboutTitle",
+        "aboutDescription",
+        "whatsappNumber",
+        "instagramHandle",
+        "contactEmail",
+        "businessHours",
+        "privacyPolicyText",
+        "clientCountLabel",
+        "ratingLabel",
+        "updatedAt"
+      ]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Service offering card displayed on the Nexo Futuro website and managed by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "highlights": { "type": "array" },
+        "imageKey": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "order": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "description",
+        "highlights",
+        "imageKey",
+        "order",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Interactive demonstrative showcase items managed by Nexo Futuro admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "isDemo": { "type": "boolean" },
+        "demoType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "liveUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "imageKey": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "technologies": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "description",
+        "isDemo",
+        "demoType",
+        "liveUrl",
+        "imageKey",
+        "technologies",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RealProject": {
+      "title": "RealProject",
+      "description": "Real client/delivered website or system created by Nexo Futuro admins; drafts are admin-only and published items appear publicly.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "clientName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "authorizeClientName": { "type": "boolean" },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 360 },
+        "fullDescription": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "liveUrl": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "coverImage": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "coverAlt": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "galleryUrls": { "type": "array" },
+        "galleryAlts": { "type": "array" },
+        "features": { "type": "array" },
+        "technologies": { "type": "array" },
+        "completionDate": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "order": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["rascunho", "publicado"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "clientName",
+        "authorizeClientName",
+        "category",
+        "summary",
+        "fullDescription",
+        "liveUrl",
+        "coverImage",
+        "coverAlt",
+        "galleryUrls",
+        "galleryAlts",
+        "features",
+        "technologies",
+        "completionDate",
+        "order",
+        "featured",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Admin-uploaded compressed image asset stored safely in Firestore; unpublished assets are protected from public reads.",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 450000 },
+        "altText": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "contentType": { "type": "string", "enum": ["image/webp", "image/jpeg", "image/png"] },
+        "sizeBytes": { "type": "number" },
+        "published": { "type": "boolean" },
+        "projectId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dataUrl",
+        "altText",
+        "contentType",
+        "sizeBytes",
+        "published",
+        "projectId",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteUpdateRequest": {
+      "title": "SiteUpdateRequest",
+      "description": "Visitor-submitted request to update, fix, or maintain an existing website; private and admin-only readable.",
+      "type": "object",
+      "properties": {
+        "protocol": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "companyOrProject": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "existingSiteUrl": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "updateType": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "desiredDeadline": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "referenceImages": { "type": "array" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "recebida",
+            "em_analise",
+            "aguardando_aprovacao",
+            "aprovado",
+            "em_desenvolvimento",
+            "em_testes",
+            "concluido",
+            "cancelado"
+          ]
+        },
+        "archived": { "type": "boolean" },
+        "budgetEstimate": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "protocol",
+        "clientName",
+        "companyOrProject",
+        "whatsapp",
+        "email",
+        "existingSiteUrl",
+        "updateType",
+        "description",
+        "desiredDeadline",
+        "referenceImages",
+        "status",
+        "archived",
+        "budgetEstimate",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor-submitted inquiry from the Contato page; private and admin-only readable.",
+      "type": "object",
+      "properties": {
+        "protocol": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["nao_lida", "lida", "respondida"] },
+        "archived": { "type": "boolean" },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "protocol",
+        "name",
+        "email",
+        "whatsapp",
+        "subject",
+        "message",
+        "status",
+        "archived",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Visitor-submitted project quote request containing PII, strictly readable and manageable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "siteType": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "projectGoal": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "features": { "type": "array" },
+        "deadline": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "budgetRange": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "referenceImages": { "type": "array" },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_analise", "orcamento_enviado", "aprovado", "concluido", "arquivado"]
+        },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "company",
+        "email",
+        "whatsapp",
+        "siteType",
+        "projectGoal",
+        "description",
+        "features",
+        "deadline",
+        "budgetRange",
+        "referenceImages",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientRecord": {
+      "title": "ClientRecord",
+      "description": "Private CRM client record managed strictly by administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "projectTitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["lead", "ativo", "concluido", "arquivado"] },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sourceQuoteId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "company",
+        "email",
+        "whatsapp",
+        "projectTitle",
+        "status",
+        "notes",
+        "sourceQuoteId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID registry document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "SiteCmsConfig": {
+      "title": "SiteCmsConfig",
+      "description": "Visual CMS configuration (texts, images, appearance, section layout, and Nix settings); published doc is public-read while draft is strictly admin-only.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 0, "maxLength": 150 },
+        "texts": { "type": "object" },
+        "images": { "type": "object" },
+        "appearance": { "type": "object" },
+        "sections": { "type": "array" },
+        "nix": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "version",
+        "updatedBy",
+        "texts",
+        "images",
+        "appearance",
+        "sections",
+        "nix",
+        "updatedAt"
+      ]
+    },
+    "SiteCmsVersion": {
+      "title": "SiteCmsVersion",
+      "description": "Immutable CMS publication snapshot for admin version history and rollback.",
+      "type": "object",
+      "properties": {
+        "versionNumber": { "type": "number" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "adminEmail": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "config": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["versionNumber", "description", "adminEmail", "config", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/company_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Public company details, slogans, and contact settings."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Catalog of Nexo Futuro digital services."
+    },
+    "/portfolio_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Interactive demonstrative showcase items."
+    },
+    "/real_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/RealProject" },
+      "description": "Published and draft real projects created by Nexo Futuro admins."
+    },
+    "/media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Compressed image assets uploaded by admins with draft/published visibility control."
+    },
+    "/site_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/SiteUpdateRequest" },
+      "description": "Historical website update requests preserved safely (admin-only read/manage)."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact inquiries submitted via the Contato page (create-only for public, full CRUD for admins)."
+    },
+    "/quote_requests/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Quote requests submitted by visitors (create-only for public, full CRUD for admins)."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientRecord" },
+      "description": "Private client database accessible strictly to admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/site_cms/{docId}": {
+      "schema": { "$ref": "#/entities/SiteCmsConfig" },
+      "description": "Nexo Futuro visual CMS document ('published' readable by visitors, 'draft' strictly admin-only)."
+    },
+    "/site_cms_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/SiteCmsVersion" },
+      "description": "Immutable CMS publish history snapshots strictly accessible to admins."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Nexo Futuro",
+  "description": "NEXO FUTURO — Conectando empresas ao futuro digital. Criação de sites, sistemas e experiências digitais personalizadas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
